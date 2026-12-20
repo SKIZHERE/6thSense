@@ -1,0 +1,34 @@
+﻿# env
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+backend/.venv/
+.pytest_cache/
+
+# node / next
+node_modules/
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+.next/
+
+# os/editor
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
+
+# build
+dist/
+build/
+coverage/
