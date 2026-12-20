@@ -1,4 +1,4 @@
-﻿"""Risk scoring logic."""
+"""Risk scoring logic."""
 
 from __future__ import annotations
 

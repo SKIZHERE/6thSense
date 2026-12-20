@@ -1,4 +1,4 @@
-﻿"""Multilingual scam indicator dictionaries (EN / HI / Hinglish)."""
+"""Multilingual scam indicator dictionaries (EN / HI / Hinglish)."""
 
 from __future__ import annotations
 

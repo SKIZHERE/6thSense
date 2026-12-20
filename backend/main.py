@@ -1,4 +1,4 @@
-﻿"""FastAPI backend: Deepgram WS proxy + scam detection engine."""
+"""FastAPI backend: Deepgram WS proxy + scam detection engine."""
 
 from __future__ import annotations
 

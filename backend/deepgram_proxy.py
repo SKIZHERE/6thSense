@@ -1,4 +1,4 @@
-﻿"""Deepgram realtime streaming proxy helpers."""
+"""Deepgram realtime streaming proxy helpers."""
 
 from __future__ import annotations
 

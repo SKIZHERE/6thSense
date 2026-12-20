@@ -1,4 +1,4 @@
-﻿// AudioWorklet processor: converts Float32 mic audio to 16-bit PCM and posts chunks.
+// AudioWorklet processor: converts Float32 mic audio to 16-bit PCM and posts chunks.
 class PCMProcessor extends AudioWorkletProcessor {
   constructor() {
     super();

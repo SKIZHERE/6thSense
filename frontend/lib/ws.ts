@@ -1,4 +1,4 @@
-﻿export function getWsUrl(): string {
+export function getWsUrl(): string {
   const env = process.env.NEXT_PUBLIC_WS_URL;
   if (env && env.trim()) return env.trim();
   if (typeof window !== "undefined") {

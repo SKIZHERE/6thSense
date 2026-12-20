@@ -1,4 +1,4 @@
-﻿"""Contextual scam detection engine (multilingual, rule/NLP based)."""
+"""Contextual scam detection engine (multilingual, rule/NLP based)."""
 
 from __future__ import annotations
 

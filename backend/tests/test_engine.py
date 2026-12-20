@@ -1,4 +1,4 @@
-﻿import os
+import os
 import sys
 
 # ensure backend package importable when running from backend/
