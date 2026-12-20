@@ -14,7 +14,7 @@ from websockets.exceptions import ConnectionClosed
 
 from config import DEEPGRAM_API_KEY, FRONTEND_ORIGIN
 from deepgram_proxy import build_deepgram_url, deepgram_headers, normalize_deepgram_message
-from detection import analyze, result_to_dict
+from detection import analyze, result_to_dict, analyze_line
 
 app = FastAPI(title="6thSense Call Shield API", version="0.1.0")
 
@@ -29,9 +29,25 @@ app.add_middleware(
 )
 
 
+@app.get("/")
+async def root():
+    return {
+        "status": "ok",
+        "service": "6thSense Call Shield API",
+        "message": "Backend is running. Use the frontend at http://localhost:3000.",
+        "health": "/api/health",
+        "websocket": "/api/ws/transcribe",
+    }
+
+
 @app.get("/health")
 async def health():
     return {"status": "ok", "service": "6thsense-call-shield", "deepgram_configured": bool(DEEPGRAM_API_KEY)}
+
+
+@app.get("/api/health")
+async def health_api():
+    return await health()
 
 
 @app.post("/analyze")
@@ -41,8 +57,12 @@ async def analyze_text(payload: dict):
     return JSONResponse(result_to_dict(result))
 
 
-@app.websocket("/ws/transcribe")
-async def ws_transcribe(client_ws: WebSocket):
+@app.post("/api/analyze")
+async def analyze_text_api(payload: dict):
+    return await analyze_text(payload)
+
+
+async def _handle_transcribe_ws(client_ws: WebSocket):
     await client_ws.accept()
 
     if not DEEPGRAM_API_KEY:
@@ -105,15 +125,20 @@ async def ws_transcribe(client_ws: WebSocket):
                         event = normalize_deepgram_message(raw)
                         if not event:
                             continue
-                        await client_ws.send_json(event)
 
                         if event.get("type") == "transcript":
                             text = event.get("text", "").strip()
                             is_final = event.get("is_final")
-                            speaker = event.get("speaker", 0)
+                            speaker = int(event.get("speaker", 0) or 0)
+                            if text:
+                                line_risk = analyze_line(text)
+                                event["line_risk"] = line_risk
+                                event["speaker"] = speaker
+                            await client_ws.send_json(event)
+
                             if text:
                                 # For rolling context: keep finals as committed lines; include latest interim as a preview.
-                                line = f"Speaker {int(speaker) + 1}: {text}"
+                                line = f"Speaker {speaker + 1}: {text}"
                                 if is_final:
                                     rolling_lines.append(line)
                                     if len(rolling_lines) > max_lines:
@@ -124,8 +149,11 @@ async def ws_transcribe(client_ws: WebSocket):
                                 res = result_to_dict(analyze(window))
                                 await client_ws.send_json({"type": "risk", **res, "window_text": window})
                         elif event.get("type") == "error":
+                            await client_ws.send_json(event)
                             # forward and stop
                             break
+                        else:
+                            await client_ws.send_json(event)
                 except ConnectionClosed:
                     pass
                 except Exception as e:
@@ -154,3 +182,12 @@ async def ws_transcribe(client_ws: WebSocket):
         except Exception:
             pass
 
+
+@app.websocket("/ws/transcribe")
+async def ws_transcribe(client_ws: WebSocket):
+    await _handle_transcribe_ws(client_ws)
+
+
+@app.websocket("/api/ws/transcribe")
+async def ws_transcribe_api(client_ws: WebSocket):
+    await _handle_transcribe_ws(client_ws)

@@ -24,6 +24,16 @@ export type RiskPayload = {
   window_text: string;
 };
 
+export type LineRisk = {
+  flagged: boolean;
+  display?: "YELLOW" | "RED";
+  level?: RiskLevel;
+  score?: number;
+  message?: string;
+  reasons?: string[];
+  indicators?: string[];
+};
+
 export type TranscriptEvent = {
   type: "transcript";
   text: string;
@@ -33,6 +43,7 @@ export type TranscriptEvent = {
   start: number;
   duration: number;
   confidence?: number | null;
+  line_risk?: LineRisk;
 };
 
 export type StatusEvent = {
@@ -54,4 +65,5 @@ export type TranscriptLine = {
   start: number;
   isFinal: boolean;
   updatedAt: number;
+  lineRisk?: LineRisk;
 };

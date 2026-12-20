@@ -205,7 +205,7 @@ export default function Home() {
         }
 
         if (msg.type === "transcript") {
-          const t = msg as unknown as { text: string; is_final: boolean; speaker: number; start: number };
+          const t = msg as unknown as { text: string; is_final: boolean; speaker: number; start: number; line_risk?: TranscriptLine["lineRisk"] };
           const line: TranscriptLine = {
             id: `${t.is_final ? "f" : "i"}-${t.start}-${t.speaker}-${t.text.slice(0, 16)}`,
             speaker: typeof t.speaker === "number" ? t.speaker : 0,
@@ -213,15 +213,23 @@ export default function Home() {
             start: typeof t.start === "number" ? t.start : 0,
             isFinal: !!t.is_final,
             updatedAt: Date.now(),
+            lineRisk: t.line_risk,
           };
           if (t.is_final) {
             setInterim(null);
             setLines((prev) => {
+              // If diarization corrects speaker on the last finalized line, update it.
               const last = prev[prev.length - 1];
+              if (last && last.isFinal && last.text === line.text && last.speaker !== line.speaker) {
+                const copy = [...prev];
+                copy[copy.length - 1] = { ...last, speaker: line.speaker, lineRisk: line.lineRisk || last.lineRisk };
+                return copy;
+              }
               if (last && last.isFinal && last.speaker === line.speaker && last.text === line.text) return prev;
               return [...prev, line].slice(-200);
             });
           } else {
+            // keep interim per speaker (helps when speakers interleave)
             setInterim(line);
           }
           return;
@@ -428,24 +436,38 @@ export default function Home() {
                 </div>
               )}
 
-              {activeTranscript.map((line) => (
-                <div key={line.id} className={`slide-in flex gap-3 ${!line.isFinal ? "opacity-70" : ""}`}>
-                  <div className={`mt-0.5 h-8 w-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${line.speaker % 2 === 0 ? "bg-sky-500/15 text-sky-200 border border-sky-500/30" : "bg-violet-500/15 text-violet-200 border border-violet-500/30"}`}>
-                    S{line.speaker + 1}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-baseline gap-2">
-                      <span className={`text-sm font-medium ${line.speaker % 2 === 0 ? "text-sky-200" : "text-violet-200"}`}>Speaker {line.speaker + 1}</span>
-                      <span className="text-[11px] font-mono text-slate-500">{formatClock(line.start)}</span>
-                      {!line.isFinal && <span className="text-[10px] text-slate-500 italic">interim</span>}
+              {activeTranscript.map((line) => {
+                const isSpeaker1 = line.speaker % 2 === 0;
+                const flagged = !!line.lineRisk?.flagged;
+                return (
+                  <div key={line.id} className={`slide-in flex gap-3 ${!line.isFinal ? "opacity-70" : ""}`}>
+                    <div className={`mt-0.5 h-8 w-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${isSpeaker1 ? "bg-sky-500/15 text-sky-200 border border-sky-500/30" : "bg-violet-500/15 text-violet-200 border border-violet-500/30"}`}>
+                      S{line.speaker + 1}
                     </div>
-                    <p
-                      className="text-sm sm:text-[15px] text-slate-100 leading-relaxed mt-0.5 break-words"
-                      dangerouslySetInnerHTML={{ __html: highlightByTerms(line.text, indicatorTerms) }}
-                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-baseline gap-2 flex-wrap">
+                        <span className={`text-sm font-medium ${isSpeaker1 ? "text-sky-200" : "text-violet-200"}`}>Speaker {line.speaker + 1}</span>
+                        <span className="text-[11px] font-mono text-slate-500">{formatClock(line.start)}</span>
+                        {!line.isFinal && <span className="text-[10px] text-slate-500 italic">interim</span>}
+                        {flagged && (
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-200 border border-amber-400/40">
+                            ⚠ {line.lineRisk?.message || "May be manipulative or asking for something you should not share"}
+                          </span>
+                        )}
+                      </div>
+                      <div className={`mt-0.5 rounded-lg px-2.5 py-2 ${flagged ? "bg-amber-500/10 border border-amber-400/30" : ""}`}>
+                        <p
+                          className={`text-sm sm:text-[15px] leading-relaxed break-words ${flagged ? "text-amber-50" : "text-slate-100"}`}
+                          dangerouslySetInnerHTML={{ __html: highlightByTerms(line.text, indicatorTerms) }}
+                        />
+                        {flagged && line.lineRisk?.indicators && line.lineRisk.indicators.length > 0 && (
+                          <p className="mt-1 text-[11px] text-amber-200/90">Signals: {line.lineRisk.indicators.join(" · ")}</p>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
               <div ref={linesEndRef} />
             </div>
 

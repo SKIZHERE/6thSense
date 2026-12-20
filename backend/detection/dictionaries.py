@@ -58,10 +58,47 @@ CREDENTIALS = Indicator(
     severity=35,
     description="Request for OTP, PIN, passwords, or remote access.",
     patterns=_p([
-        r"\b(?:otp|one time password|pin|cvv|password|passcode|bank details|card number|account number)\b",
-        r"\b(?:otp batao|otp share|pin batao|cvv batao|password batao|code batao)\b",
-        r"\b(?:anydesk|teamviewer|quicksupport|remote app|screen share|screen sharing)\b",
-        r"\b(?:link pe click|click the link|install this app)\b",
+        r"\b(?:otp|one[\s-]?time password|pin|cvv|password|passcode|bank details|card number|account number|ifsc|debit card|credit card)\b",
+        r"\b(?:otp batao|otp share|pin batao|cvv batao|password batao|code batao|otp dedo|pin dedo)\b",
+        r"\b(?:anydesk|teamviewer|quicksupport|remote app|screen share|screen sharing|remote access)\b",
+        r"\b(?:link pe click|click the link|install this app|app install karo)\b",
+        r"\b(?:verification code|security code|login code)\b",
+    ]),
+)
+
+# Sensitive personal information request (ID/password/identity details)
+SENSITIVE_INFO = Indicator(
+    name="sensitive_info_request",
+    label="Sensitive information request",
+    severity=32,
+    description="Request for ID, password, login, or personal sensitive details.",
+    patterns=_p([
+        r"\b(?:user ?id|userid|login id|username|password|pass word|pwd)\b",
+        r"\b(?:aadhaar|aadhar|pan card|pan number|voter id|passport|driving licence|driving license)\b",
+        r"\b(?:date of birth|dob|mother'?s? maiden name|father'?s? name|address|home address)\b",
+        r"\b(?:bank account|account details|card details|net banking|internet banking|upi pin)\b",
+        r"\b(?:id batao|password batao|username batao|login batao|details batao|apna id|apna password)\b",
+        r"\b(?:personal details|kyc details|verify your identity|identity verification)\b",
+        r"\b(?:screenshot bhejo|photo bhejo|document bhejo)\b",
+    ]),
+)
+
+# Manipulation / social engineering (can appear without explicit scam keywords)
+MANIPULATION = Indicator(
+    name="manipulation",
+    label="Manipulative pressure",
+    severity=20,
+    description="Manipulative language intended to control, isolate, or pressure the victim.",
+    patterns=_p([
+        r"\b(?:don't tell anyone|do not tell anyone|dont tell anyone|keep this (?:secret|confidential|between us))\b",
+        r"\b(?:kisi ko mat batana|kisi ko batana mat|ye secret hai|kisiko nahi batana)\b",
+        r"\b(?:trust me|believe me|i am here to help you|i will help you|main help kar dunga)\b",
+        r"\b(?:do exactly as i say|do as i say|follow my instructions|mere hisaab se|jo main bolu)\b",
+        r"\b(?:stay on the call|don't disconnect|do not disconnect|call mat kaatna|phone mat rakhna)\b",
+        r"\b(?:you will regret|you will be in trouble|tumhe problem ho jayegi|tum phas jaoge)\b",
+        r"\b(?:limited time|only chance|one time offer|sirf aaj|sirf abhi)\b",
+        r"\b(?:no one can help you|only i can help|sirf main madad kar sakta)\b",
+        r"\b(?:act now|decision abhi lo|socho mat|don't think)\b",
     ]),
 )
 
@@ -120,22 +157,27 @@ ALL_INDICATORS: List[Indicator] = [
     FINANCIAL,
     URGENCY,
     CREDENTIALS,
+    SENSITIVE_INFO,
     IMPERSONATION,
     THREAT,
     RECRUITMENT,
     INVESTMENT,
+    MANIPULATION,
 ]
 
 # Phrases that should be highlighted red in transcript (high-signal)
 HIGHLIGHT_TERMS: List[Pattern[str]] = _p([
     r"₹\s*\d+",
     r"\b\d{2,6}\b(?=\s*(?:rupees|rs|inr|bhejo|send|pay|deposit|fee))",
-    r"\b(?:otp|pin|cvv|password|anydesk|teamviewer|quicksupport)\b",
+    r"\b(?:otp|pin|cvv|password|passcode|user ?id|username|login id|anydesk|teamviewer|quicksupport)\b",
+    r"\b(?:aadhaar|aadhar|pan card|pan number|voter id|passport|bank account|ifsc|upi pin)\b",
     r"\b(?:abhi|turant|immediately|right now|last chance|aakhri mauka|jaldi)\b",
     r"\b(?:bhejo|bhej do|send money|transfer|payment karo|pay now|deposit)\b",
     r"\b(?:account block|band ho jayega|giraftar|arrest|fir|legal action)\b",
     r"\b(?:interview slot|kisi aur ko milega|slot chala jayega|processing fee|registration fee|security deposit)\b",
-    r"\b(?:bank details|card number|account number|screen share)\b",
+    r"\b(?:bank details|card number|account number|screen share|remote access)\b",
+    r"\b(?:kisi ko mat batana|don't tell anyone|do not tell anyone|keep this secret|call mat kaatna|phone mat rakhna)\b",
+    r"\b(?:trust me|do as i say|mere hisaab se|jo main bolu)\b",
     r"\b(?:varna|warna|nahi toh|otherwise)\b",
 ])
 

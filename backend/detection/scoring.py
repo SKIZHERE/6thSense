@@ -49,11 +49,15 @@ def recommended_action(level: str, indicator_names: List[str]) -> str:
     names = set(indicator_names)
     if "credential_theft" in names:
         return "Do NOT share OTP/PIN/password or install remote-access apps. Hang up and contact the organization via its official number/website."
+    if "sensitive_info_request" in names:
+        return "Do NOT share ID, password, address, bank details, or documents. Verify the caller via an official channel before giving any information."
     if "financial_demand" in names and "recruitment_lure" in names:
         return "Avoid making any payment. Independently verify the recruiter through the company's official website or known contact number."
     if "financial_demand" in names:
         return "Do not send money or share payment details. Verify the request independently using an official channel."
     if "threat_or_loss" in names:
         return "Do not panic or act immediately. Hang up and verify the claim through official sources."
+    if "manipulation" in names:
+        return "Slow down. Do not follow instructions to keep secrets, stay on the call, or act immediately. Verify independently."
     return "Stay cautious. Verify the caller independently and avoid sharing sensitive information or making payments."
 
